@@ -1,9 +1,9 @@
-# net-monitor
+# net-monitor — multi-channel LAN watchdog
 
-LAN new device detector — scans your network every 5 minutes and sends an alert whenever a previously unseen device connects.
+Scans your network every 5 minutes and sends an alert whenever a previously unseen device connects.
 
 Uses **nmap via Docker** — no host installation required.  
-Supports **Discord, Slack, Telegram, ntfy, Pushover and Gotify** — set any combination.
+**6 notification channels supported: Discord, Slack, Telegram, ntfy, Pushover, Gotify** — configure any combination, all active channels receive every alert.
 
 ## Alerts
 
