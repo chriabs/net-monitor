@@ -1,5 +1,7 @@
 # net-monitor — multi-channel LAN watchdog
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/chabnco)
+
 Scans your network every 5 minutes and sends an alert whenever a previously unseen device connects.
 
 Uses **nmap via Docker** — no host installation required.  
