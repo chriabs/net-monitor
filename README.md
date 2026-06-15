@@ -1,10 +1,11 @@
 # net-monitor
 
-LAN new device detector — scans your network every 5 minutes and sends a Discord alert whenever a previously unseen device connects.
+LAN new device detector — scans your network every 5 minutes and sends an alert whenever a previously unseen device connects.
 
-Uses **nmap via Docker** — no host installation required.
+Uses **nmap via Docker** — no host installation required.  
+Supports **Discord, Slack, Telegram, ntfy, Pushover and Gotify** — set any combination.
 
-## Discord alerts
+## Alerts
 
 **On first run** (baseline registration):
 
@@ -42,9 +43,9 @@ Hostname: raspberrypi-new
 ## Requirements
 
 - Python 3.8+
-- Docker on the host (used to run nmap without host installation)
-- A Discord webhook URL
-- Root or `sudo` privileges for raw socket scanning (or run the cron job as root)
+- Docker on the host (used to run nmap without installing it)
+- At least one notification channel configured (see below)
+- Root or `sudo` for the cron job (raw socket scanning requires elevated privileges)
 
 ## Setup
 
@@ -55,31 +56,60 @@ mkdir -p /opt/docker/net-monitor
 cp net_monitor.py /opt/docker/net-monitor/
 ```
 
-### 2. Add to cron (every 5 minutes)
-
-```bash
-# /etc/cron.d/net-monitor
-*/5 * * * * root DISCORD_WEBHOOK=https://discord.com/api/webhooks/... python3 /opt/docker/net-monitor/net_monitor.py >> /var/log/net-monitor.log 2>&1
-```
-
-Or with an env file:
+### 2. Create an env file
 
 ```bash
 # /opt/docker/net-monitor/.env
-DISCORD_WEBHOOK=https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN
+
+# Network
 LAN_SUBNET=192.168.1.0/24
 STATE_FILE=/opt/docker/net-monitor/known_devices.json
+
+# Notification channels — set any combination
+DISCORD_WEBHOOK=https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN
+SLACK_WEBHOOK=https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK
+TELEGRAM_TOKEN=123456:ABCdef...
+TELEGRAM_CHAT_ID=-1001234567890
+NTFY_URL=https://ntfy.sh/your-private-topic
+PUSHOVER_TOKEN=your_app_token
+PUSHOVER_USER=your_user_key
+GOTIFY_URL=http://gotify:80
+GOTIFY_TOKEN=your_gotify_token
 ```
 
-```
+### 3. Add to cron (every 5 minutes)
+
+```bash
+# /etc/cron.d/net-monitor
 */5 * * * * root set -a; . /opt/docker/net-monitor/.env; set +a; python3 /opt/docker/net-monitor/net_monitor.py >> /var/log/net-monitor.log 2>&1
 ```
 
-## Environment variables
+## Notification channels
+
+| Channel | Environment variables | Notes |
+|---------|----------------------|-------|
+| **Discord** | `DISCORD_WEBHOOK` | Rich embeds with color coding |
+| **Slack** | `SLACK_WEBHOOK` | Block Kit layout |
+| **Telegram** | `TELEGRAM_TOKEN` + `TELEGRAM_CHAT_ID` | Markdown formatting |
+| **ntfy** | `NTFY_URL` | Self-hosted or ntfy.sh; priority: `urgent` for alerts |
+| **Pushover** | `PUSHOVER_TOKEN` + `PUSHOVER_USER` | Priority 1 for alerts, 0 for info |
+| **Gotify** | `GOTIFY_URL` + `GOTIFY_TOKEN` | Priority 8 for alerts, 4 for info |
+
+All configured channels receive every notification. Errors in one channel don't block others.
+
+### Getting a Telegram chat ID
+
+```bash
+# 1. Create a bot via @BotFather → get TELEGRAM_TOKEN
+# 2. Send any message to your bot
+# 3. Find your chat ID:
+curl "https://api.telegram.org/bot<TOKEN>/getUpdates" | python3 -m json.tool | grep '"id"'
+```
+
+## Other settings
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DISCORD_WEBHOOK` | *(required)* | Discord webhook URL |
 | `LAN_SUBNET` | `192.168.1.0/24` | Subnet to scan in CIDR notation |
 | `STATE_FILE` | `/opt/docker/net-monitor/known_devices.json` | Path to persist known devices |
 | `NMAP_IMAGE` | `instrumentisto/nmap:latest` | Docker image used to run nmap |
@@ -116,7 +146,7 @@ Add your own in the `VENDOR_EMOJI` dict at the top of the script.
 
 - nmap `-sn` (ping scan) is passive — no port scanning, no intrusion.
 - The nmap Docker image is pulled on first run (~15 MB) and cached afterwards.
-- Devices that disappear from the network are **not** alerted on — only arrivals.
+- Devices that disappear from the network are **not** alerted on — only new arrivals.
 
 ## Compatibility
 
